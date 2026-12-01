@@ -17,6 +17,15 @@ public class BalanceWidget extends AppWidgetProvider {
         push(context, WidgetStore.getBalance(context), -1f);
     }
 
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (intent != null && Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+            push(context, WidgetStore.getBalance(context), -1f);
+            ButtonWidget.pushAll(context);
+        }
+    }
+
     private static PendingIntent open(Context c, String go, int code) {
         Intent i = new Intent(c, MainActivity.class);
         i.putExtra("go", go);

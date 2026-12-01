@@ -154,4 +154,31 @@ final class NeonRenderer {
         }
         return bmp;
     }
+
+    /** A small neon button (label only) for the add-expense / add-income widgets. */
+    static Bitmap renderButton(String text, int rgb, int alphaPct) {
+        int bw = 360;
+        Bitmap bmp = Bitmap.createBitmap(bw, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bg.setColor((Math.round(alphaPct * 2.55f) << 24) | (rgb & 0xFFFFFF));
+        c.drawRoundRect(new RectF(0, 0, bw, H), 40, 40, bg);
+        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        glow.setTypeface(Typeface.DEFAULT_BOLD);
+        glow.setTextAlign(Paint.Align.CENTER);
+        float size = 84f;
+        glow.setTextSize(size);
+        while (glow.measureText(text) > bw - 60 && size > 30) {
+            size -= 4;
+            glow.setTextSize(size);
+        }
+        glow.setColor(0xFFFF3B2F);
+        glow.setShadowLayer(26, 0, 0, 0xFFFF1A1A);
+        float ty = H / 2f + size * 0.34f;
+        c.drawText(text, bw / 2f, ty, glow);
+        glow.setShadowLayer(10, 0, 0, 0xFFFF1A1A);
+        glow.setColor(0xFFFF5A48);
+        c.drawText(text, bw / 2f, ty, glow);
+        return bmp;
+    }
 }

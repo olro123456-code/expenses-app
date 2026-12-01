@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">מעקב הוצאות</string>
     <string name="widget_desc">יתרה בחשבון</string>
+    <string name="widget_expense_desc">כפתור הוספת הוצאה</string>
+    <string name="widget_income_desc">כפתור הוספת הכנסה</string>
 </resources>

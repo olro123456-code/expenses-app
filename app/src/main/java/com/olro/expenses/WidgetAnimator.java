@@ -40,6 +40,7 @@ final class WidgetAnimator {
             public void run() {
                 stop();
                 BalanceWidget.push(app, WidgetStore.getBalance(app), -1f);
+                ButtonWidget.pushAll(app);
             }
         });
     }
