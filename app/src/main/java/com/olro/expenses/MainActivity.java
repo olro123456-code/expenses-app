@@ -41,6 +41,8 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader loader;
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
+    private String pendingGo;
+    private boolean pageLoaded;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     /** Called by the notification service when something new arrived. */
@@ -59,6 +61,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         current = this;
+        pendingGo = getIntent() != null ? getIntent().getStringExtra("go") : null;
 
         loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -84,6 +87,12 @@ public class MainActivity extends Activity {
         });
 
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                pageLoaded = true;
+                runGo();
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
@@ -170,6 +179,27 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        pendingGo = i != null ? i.getStringExtra("go") : null;
+        if (pageLoaded) runGo();
+    }
+
+    /** Opens the screen the widget asked for (only a fixed set of names is accepted). */
+    private void runGo() {
+        final String g = pendingGo;
+        pendingGo = null;
+        if (g == null || !(g.equals("expense") || g.equals("income") || g.equals("home"))) return;
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (web != null) web.evaluateJavascript("window.androidGo&&window.androidGo('" + g + "')", null);
+            }
+        }, 400);
+    }
+
+    @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req != REQ_FILE || fileCb == null) return;
@@ -228,6 +258,30 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String drain() {
             return NotifQueue.drain(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setBalance(String v) {
+            try {
+                WidgetAnimator.update(MainActivity.this, Double.parseDouble(v));
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void setWidgetStyle(String hex, int alpha) {
+            try {
+                int rgb = Integer.parseInt(hex.replace("#", ""), 16);
+                WidgetStore.setStyle(MainActivity.this, rgb, alpha);
+                WidgetAnimator.redraw(MainActivity.this);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public String getWidgetStyle() {
+            return "{\"c\":\"" + String.format(java.util.Locale.US, "#%06X", WidgetStore.getColor(MainActivity.this))
+                    + "\",\"a\":" + WidgetStore.getAlpha(MainActivity.this) + "}";
         }
 
         @JavascriptInterface
