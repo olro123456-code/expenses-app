@@ -28,6 +28,10 @@ import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONObject;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -338,6 +342,55 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             } catch (Exception ignored) {
             }
+        }
+
+        /** Generic HTTPS POST for the AI helper. Result is returned to window.aiDone(id, code, body). */
+        @JavascriptInterface
+        public void httpPost(final String id, final String url, final String headers, final String body) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int code = 0;
+                    String resp = "";
+                    try {
+                        if (url == null || !url.startsWith("https://")) throw new Exception("https only");
+                        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                        c.setRequestMethod("POST");
+                        c.setConnectTimeout(20000);
+                        c.setReadTimeout(60000);
+                        c.setDoOutput(true);
+                        JSONObject h = new JSONObject(headers == null ? "{}" : headers);
+                        java.util.Iterator<String> it = h.keys();
+                        while (it.hasNext()) {
+                            String k = it.next();
+                            c.setRequestProperty(k, h.getString(k));
+                        }
+                        OutputStream os = c.getOutputStream();
+                        os.write(body.getBytes(StandardCharsets.UTF_8));
+                        os.close();
+                        code = c.getResponseCode();
+                        InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                        if (is != null) {
+                            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = is.read(buf)) > 0 && bo.size() < 2000000) bo.write(buf, 0, n);
+                            is.close();
+                            resp = bo.toString("UTF-8");
+                        }
+                    } catch (Exception e) {
+                        code = 0;
+                        resp = String.valueOf(e.getMessage());
+                    }
+                    final String js = "window.aiDone&&window.aiDone(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(resp) + ")";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (web != null) web.evaluateJavascript(js, null);
+                        }
+                    });
+                }
+            }).start();
         }
 
         @JavascriptInterface
