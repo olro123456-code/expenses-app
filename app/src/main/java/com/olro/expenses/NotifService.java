@@ -1,12 +1,29 @@
 package com.olro.expenses;
 
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 public class NotifService extends NotificationListenerService {
+
+    /** Tap-actions of recent notifications, so the app can jump to the original message. */
+    private static final java.util.LinkedHashMap<String, PendingIntent> TAPS = new java.util.LinkedHashMap<String, PendingIntent>();
+
+    static synchronized void remember(String pkg, long when, PendingIntent pi) {
+        if (pi == null) return;
+        TAPS.put(pkg + "|" + when, pi);
+        while (TAPS.size() > 80) {
+            String first = TAPS.keySet().iterator().next();
+            TAPS.remove(first);
+        }
+    }
+
+    static synchronized PendingIntent find(String pkg, long when) {
+        return TAPS.get(pkg + "|" + when);
+    }
 
     private static boolean blocked(String pkg) {
         return pkg.equals("android")
@@ -54,6 +71,7 @@ public class NotifService extends NotificationListenerService {
                 }
             } catch (Exception ignored2) {
             }
+            remember(pkg, sbn.getPostTime(), n.contentIntent);
             NotifQueue.put(this, pkg, app, title, all, sbn.getPostTime());
             MainActivity.ping();
         } catch (Exception ignored) {

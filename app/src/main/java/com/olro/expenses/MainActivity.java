@@ -288,6 +288,21 @@ public class MainActivity extends Activity {
                     + "\",\"a\":" + WidgetStore.getAlpha(MainActivity.this) + "}";
         }
 
+        /** Jump to the original notification's target (e.g. the SMS conversation). Falls back to opening the app. */
+        @JavascriptInterface
+        public boolean openNotif(String pkg, String when) {
+            try {
+                android.app.PendingIntent pi = NotifService.find(pkg, Long.parseLong(when));
+                if (pi != null) {
+                    pi.send();
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+            openApp(pkg);
+            return false;
+        }
+
         @JavascriptInterface
         public void openApp(String pkg) {
             try {
