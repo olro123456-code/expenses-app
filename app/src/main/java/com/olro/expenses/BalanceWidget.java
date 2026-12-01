@@ -35,9 +35,7 @@ public class BalanceWidget extends AppWidgetProvider {
             Bitmap b = NeonRenderer.render(value, WidgetStore.getColor(app), WidgetStore.getAlpha(app), spark);
             RemoteViews v = new RemoteViews(app.getPackageName(), R.layout.widget_balance);
             v.setImageViewBitmap(R.id.wimg, b);
-            v.setOnClickPendingIntent(R.id.wl, open(app, "expense", 1));
             v.setOnClickPendingIntent(R.id.wm, open(app, "home", 2));
-            v.setOnClickPendingIntent(R.id.wr, open(app, "income", 3));
             m.updateAppWidget(cn, v);
         } catch (Throwable ignored) {
         }

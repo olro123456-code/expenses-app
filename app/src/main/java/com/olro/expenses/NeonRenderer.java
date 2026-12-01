@@ -99,17 +99,6 @@ final class NeonRenderer {
         bg.setColor((Math.round(alphaPct * 2.55f) << 24) | (rgb & 0xFFFFFF));
         c.drawRoundRect(new RectF(0, 0, W, H), 40, 40, bg);
 
-        // side labels: income on the right, expense on the left
-        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        glow.setTypeface(Typeface.DEFAULT_BOLD);
-        glow.setTextSize(40);
-        glow.setTextAlign(Paint.Align.CENTER);
-        glow.setColor(0xFFFF5A48);
-        glow.setShadowLayer(16, 0, 0, 0xFFFF1A1A);
-        float ty = H / 2f + 14;
-        c.drawText("נכנס", W - 65, ty, glow);
-        c.drawText("יוצא", 65, ty, glow);
-
         String s = format(value);
         int digits = 0;
         int dots = 0;
@@ -117,8 +106,8 @@ final class NeonRenderer {
             if (s.charAt(i) == '.') dots++;
             else digits++;
         }
-        float area = W - 270f;
-        float dw = Math.min(70f, area / (digits * 1.28f + dots * 0.5f));
+        float area = W - 90f;
+        float dw = Math.min(84f, area / (digits * 1.28f + dots * 0.5f));
         float dh = Math.min(H * 0.72f, dw * 2.5f);
         float gap = dw * 0.28f;
         float total = digits * dw + (digits - 1) * gap + dots * (dw * 0.5f - gap);

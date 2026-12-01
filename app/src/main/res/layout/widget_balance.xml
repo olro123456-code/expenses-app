@@ -10,28 +10,8 @@
         android:contentDescription="@string/widget_desc"
         android:scaleType="fitXY" />
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/wm"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layoutDirection="ltr"
-        android:orientation="horizontal">
-
-        <FrameLayout
-            android:id="@+id/wl"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-
-        <FrameLayout
-            android:id="@+id/wm"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="3.5" />
-
-        <FrameLayout
-            android:id="@+id/wr"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-    </LinearLayout>
+        android:layout_height="match_parent" />
 </FrameLayout>
