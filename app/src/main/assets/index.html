@@ -105,7 +105,6 @@ button:disabled{opacity:.35}
   </div>
   <div class="hbal"><span id="hBal">0</span><small class="muted" data-i18n="home_bal"></small></div>
 </div>
-<div id="pendBox"></div>
 <div id="tileBar"><span class="muted" style="font-size:13px" data-i18n="tile_edit_hint"></span><span style="display:flex;gap:6px"><button class="del" style="margin:0" onclick="tileReset()" data-i18n="tile_reset"></button><button style="margin:0;width:auto;padding:8px 14px" onclick="tileEdit(false)" data-i18n="tile_done"></button></span></div>
 <div class="tiles" id="tiles">
 <button class="tile" style="--c:linear-gradient(145deg,#ff7a59,#ff4d6d)" onclick="openSub('addchoose')"><span class="ic">🛒</span><span data-i18n="tile_add"></span></button>
@@ -120,6 +119,7 @@ button:disabled{opacity:.35}
 <button class="tile" style="--c:linear-gradient(145deg,#94a3b8,#475569)" onclick="openSub('all')"><span class="ic">📋</span><span data-i18n="tile_all"></span></button>
 <button class="tile" style="--c:linear-gradient(145deg,#c084fc,#9333ea)" onclick="openSettings('backup')"><span class="ic">💾</span><span data-i18n="tile_backup"></span></button>
 </div>
+<div id="pendBox"></div>
 </div>
 
 <div id="pageMain" style="display:none">
@@ -2405,7 +2405,11 @@ function closeSrc() { document.getElementById('srcModal').style.display = 'none'
 function renderPending() {
   var box = document.getElementById('pendBox');
   if (!box) return;
-  box.innerHTML = pendingAuto.length ? '<div class="card" style="border:2px solid var(--red)"><b class="neg">' + esc(t('pend_title')) + '</b>' +
+  if (!pendingAuto.length) pendOpen = false;
+  var head = '<div onclick="pendToggle()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px">' +
+    '<b class="neg">⏳ ' + esc(t('pend_title')) + ' (' + pendingAuto.length + ')</b><span class="muted" style="font-size:18px">' + (pendOpen ? '▴' : '▾') + '</span></div>';
+  if (pendingAuto.length && !pendOpen) { box.innerHTML = '<div class="card" style="border:2px solid var(--red);padding:8px 14px">' + head + '</div>'; return; }
+  box.innerHTML = pendingAuto.length ? '<div class="card" style="border:2px solid var(--red)">' + head +
     pendingAuto.map(function (p) {
       return '<div style="margin:10px 0;padding-top:8px;border-top:1px solid var(--line)"><div>' + esc(t('pend_q', { amt: fmt(p.amount) })) + (p.merchant ? ' (' + esc(p.merchant) + ')' : '') + '</div>' +
         '<div class="muted" style="font-size:13px;margin:4px 0">' + (p.src && (p.src.a || p.src.ti) ? '<b>' + esc([p.src.a, p.src.ti].filter(Boolean).join(' · ')) + '</b> · ' : '') + esc((p.text || '').slice(0, 140)) + '</div>' +
@@ -2413,6 +2417,8 @@ function renderPending() {
         '<button style="background:var(--chip);color:var(--text)" onclick="pendNo(' + p.pid + ')">' + esc(t('pend_no')) + '</button></div></div>';
     }).join('') + '</div>' : '';
 }
+var pendOpen = false;
+function pendToggle() { pendOpen = !pendOpen; renderPending(); }
 function pendNo(pid) { pendingAuto = pendingAuto.filter(function (p) { return p.pid !== pid; }); savePending(); renderPending(); }
 function pendOk(pid) {
   var p = pendingAuto.filter(function (x) { return x.pid === pid; })[0];
