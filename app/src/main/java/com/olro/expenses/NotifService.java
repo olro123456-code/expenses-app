@@ -41,6 +41,28 @@ public class NotifService extends NotificationListenerService {
         return c == null ? "" : c.toString().trim();
     }
 
+    private static String newestMessage(Bundle e) {
+        try {
+            android.os.Parcelable[] msgs = e.getParcelableArray(Notification.EXTRA_MESSAGES);
+            if (msgs == null || msgs.length == 0) return "";
+            String best = "";
+            long bestTime = Long.MIN_VALUE;
+            for (android.os.Parcelable p : msgs) {
+                if (!(p instanceof Bundle)) continue;
+                Bundle m = (Bundle) p;
+                String t = str(m.getCharSequence("text"));
+                long when = m.getLong("time", 0L);
+                if (!t.isEmpty() && when >= bestTime) {
+                    best = t;
+                    bestTime = when;
+                }
+            }
+            return best;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         try {
@@ -55,6 +77,12 @@ public class NotifService extends NotificationListenerService {
             String title = str(e.getCharSequence(Notification.EXTRA_TITLE));
             String text = str(e.getCharSequence(Notification.EXTRA_TEXT));
             String big = str(e.getCharSequence(Notification.EXTRA_BIG_TEXT));
+            // SMS apps group messages: the text can be "2 new messages" and the real
+            // message sits in the message list. Take the newest one in that case.
+            if (!text.matches("(?s).*\\d.*")) {
+                String last = newestMessage(e);
+                if (!last.isEmpty()) text = last;
+            }
             StringBuilder sb = new StringBuilder();
             if (!title.isEmpty()) sb.append(title).append('\n');
             if (!text.isEmpty()) sb.append(text);
