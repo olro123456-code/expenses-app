@@ -494,10 +494,8 @@ public class MainActivity extends Activity {
                 if (os == null) return false;
                 os.write(text.getBytes(StandardCharsets.UTF_8));
                 os.close();
-                toast("הגיבוי נשמר בתיקיית ההורדות: " + name);
                 return true;
             } catch (Exception e) {
-                toast("שמירת הגיבוי נכשלה");
                 return false;
             }
         }

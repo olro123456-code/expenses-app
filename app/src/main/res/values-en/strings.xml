@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Expense Tracker</string>
+    <string name="widget_desc">Account balance</string>
+    <string name="widget_expense_desc">Add expense button</string>
+    <string name="widget_income_desc">Add income button</string>
+</resources>
