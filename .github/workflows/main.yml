@@ -24,6 +24,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check which messages count as payments
+        run: node tests/notif_filter_test.js app/src/main/assets/index.html
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 

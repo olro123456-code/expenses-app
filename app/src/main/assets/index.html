@@ -2272,15 +2272,19 @@ var NOT_PAY_RE = /נדחת|נדחה|סורב|סירוב|לא אושר|לא בו�
 var PROMO_RE = /הנחה|הנחות|מבצע|קופון|הטבה|הטבות|זכית|הגרלה|חינם|במתנה|cashback|קאשבק|discount|coupon|voucher|promo|\bsale\b|\boff\b|\bfree\b|\bdeal|\bcredits\b|\d\s*%|скидк|акци|промокод|бесплатн/i;
 var STRONG_RE = /חויב|חויבת|חיוב בסך|חיוב של|עסקה בסך|עסקה על סך|בוצעה עסק[הת]|אושרה עסק[הת]|עסקה אושרה|שילמת|ששילמת|charged|you paid|you spent|payment of|purchase of|списан|оплачено|покупка на/i;
 var KW_RE = /חיוב|חויב|עסק[הת]|רכישה|קנייה|תשלום|שולם|שילמת|בוצע|זיכוי|החזר|משיכה|payment|paid|purchase|charged|transaction|spent|refund|оплат|покупк|списан|плат[её]ж|транзакц|возврат/i;
+// marketing SMS must carry an opt-out ("להסרה"): such a message is never a charge
+var UNSUB_RE = /להסרה|להסרת|להפסקת (?:קבלת )?(?:הודעות|דיוור)|הסר(?:ה)? מרשימ|unsubscribe|opt.?out|reply stop|\bstop\b.{0,15}\b(?:to|ל)|отписат|для отказа|отказаться от рассылки/i;
+// links and price offers ("20 ₪ בלבד", "רכישה באתר", "tickets from") without a charge confirmation are ads
+var AD_RE = /https?:\/\/|www\.|tinyurl|bit\.ly|בלבד|החל מ-?\s*\d|לרכישה|רכישה באתר|לרכוש|כרטיסים|הזמינו|הירשמו|להרשמה|\bonly\b|from just|\bjust\b|buy now|order now|tickets|только|всего за|билет|купите|закажите/i;
 var WALLET_PKG = /^(com\.google\.android\.apps\.walletnfcrel|com\.google\.android\.apps\.nbu\.paisa\.user|com\.samsung\.android\.spay|com\.samsung\.android\.samsungpay)/;
 function isWolt(text, pkg) { return /wolt|וולט|וואלט/i.test(String(text || '')) || /^com\.wolt\./.test(pkg || ''); }
 function looksLikePayment(text, pkg) {
   var tx = cleanMsg(text);
-  if (!tx || OTP_RE.test(tx) || NOT_PAY_RE.test(tx)) return false;
+  if (!tx || OTP_RE.test(tx) || NOT_PAY_RE.test(tx) || UNSUB_RE.test(tx)) return false;
   var a = findAmount(tx);
   if (!a.amount && !a.foreign) return false;
   var strong = STRONG_RE.test(tx);
-  if (PROMO_RE.test(tx) && !strong) return false;
+  if ((PROMO_RE.test(tx) || AD_RE.test(tx)) && !strong) return false;
   if (!a.cur && !a.foreign && !strong) return false;
   // a money app or Wolt: an amount with a currency is enough, even without a word like "payment"
   return strong || KW_RE.test(tx) || isWolt(tx, pkg) || WALLET_PKG.test(pkg || '');
@@ -2288,8 +2292,8 @@ function looksLikePayment(text, pkg) {
 // a source the user chose: any amount counts, but not codes, declines, reminders or ads
 function sourceMessageOk(text) {
   var tx = cleanMsg(text);
-  if (!tx || OTP_RE.test(tx) || NOT_PAY_RE.test(tx)) return false;
-  if (PROMO_RE.test(tx) && !STRONG_RE.test(tx)) return false;
+  if (!tx || OTP_RE.test(tx) || NOT_PAY_RE.test(tx) || UNSUB_RE.test(tx)) return false;
+  if ((PROMO_RE.test(tx) || AD_RE.test(tx)) && !STRONG_RE.test(tx)) return false;
   return !!findAmount(tx).amount;
 }
 var notifSources = [], notifLog = [], notifApps = {}, notifBlock = [], notifMode = 'all', pendingAuto = [];
@@ -3173,15 +3177,17 @@ function parseNotification(text) {
   var amount = a.amount;
   var cur = AMT_CUR, num = AMT_NUM;
   var merchant = '';
-  var at = text.match(/\b(?:at|@)\s+(.+?)(?:\s+(?:on|with|using|via)\b|[.,;]|$)/i);
+  // links and "for details" tails are never the business name
+  var mt = text.replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/\s*(?:לפרטים|לצפייה|למידע נוסף|details|подробнее).*$/i, ' ');
+  var at = mt.match(/\b(?:at|@)\s+(.+?)(?:\s+(?:on|with|using|via)\b|[.,;]|$)/i);
   if (at) merchant = at[1];
   if (!merchant) {
     // "ב-WOLT", "אצל וולט"; skip "המסתיים ב-1234" and other numbers
     var heb = /(?:^|\s)(?:ב-|ב־|אצל)\s*(.+?)(?:[.,;](?!\d)|\s+(?:בסך|בכרטיס|ביום|בתאריך|בשעה)\b|$)/g, h;
-    while ((h = heb.exec(text))) { if (!/^[\d*•x]/i.test(h[1])) { merchant = h[1]; break; } }
+    while ((h = heb.exec(mt))) { if (!/^[\d*•x]/i.test(h[1])) { merchant = h[1]; break; } }
   }
   if (!merchant) {
-    merchant = text.replace(new RegExp(cur + '\\s*' + num, 'gi'), '').replace(new RegExp(num + '\\s*' + cur, 'gi'), '')
+    merchant = mt.replace(new RegExp(cur + '\\s*' + num, 'gi'), '').replace(new RegExp(num + '\\s*' + cur, 'gi'), '')
       .replace(/(payment|paid|charged|purchase|תשלום|חיוב|עסקה|בוצעה|בוצע|בסך|סה"כ)/gi, '').replace(/[:\-–|]+/g, ' ').trim();
   }
   merchant = merchant.replace(new RegExp(cur + '\\s*' + num + '|' + num + '\\s*' + cur, 'gi'), ' ')
