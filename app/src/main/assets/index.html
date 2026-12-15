@@ -3308,6 +3308,29 @@ try { tileInit(); } catch (err) {}
 renderPending();
 updateNag();
 handleLaunchParams();
+// Ads recorded by older versions (an opt-out line, or links and price offers with no charge
+// word) are taken out once. They are kept in 'removedAds' so nothing is lost for good.
+function removeOldAds() {
+  try {
+    if (localStorage.getItem('adClean1')) return;
+    var gone = [];
+    entries = entries.filter(function (e) {
+      var x = e && e.auto && e.src && e.src.x ? cleanMsg(e.src.x) : '';
+      if (!x) return true;
+      var ad = UNSUB_RE.test(x) || ((AD_RE.test(x) || PROMO_RE.test(x)) && !STRONG_RE.test(x));
+      if (ad) gone.push(e);
+      return !ad;
+    });
+    if (gone.length) {
+      var kept = [];
+      try { kept = JSON.parse(localStorage.getItem('removedAds') || '[]') || []; } catch (err) {}
+      localStorage.setItem('removedAds', JSON.stringify(kept.concat(gone)));
+      save();
+    }
+    localStorage.setItem('adClean1', '1');
+  } catch (err) {}
+}
+removeOldAds();
 androidInit();
 bgFinish();
 </script>
