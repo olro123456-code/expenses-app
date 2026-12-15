@@ -24,23 +24,35 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check which messages count as payments
+        run: node tests/notif_filter_test.js app/src/main/assets/index.html
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk expenses.apk
+      - name: Name APK with app name and version
+        id: apk
+        run: |
+          VER=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            NAME="Expenses-${VER}-test-${{ github.run_number }}"
+          else
+            NAME="Expenses-${VER}-build-${{ github.run_number }}"
+          fi
+          cp app/build/outputs/apk/debug/app-debug.apk "${NAME}.apk"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Keep APK for testing
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: expenses-apk
-          path: expenses.apk
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}.apk
 
       - name: Publish APK
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: APK build ${{ github.run_number }}
-          files: expenses.apk
+          name: Expenses ${{ github.run_number }}
+          files: ${{ steps.apk.outputs.name }}.apk
