@@ -113,11 +113,9 @@ button:disabled{opacity:.35}
 <button class="tile" style="--c:linear-gradient(145deg,#a78bfa,#7c3aed)" onclick="showPage(2)"><span class="ic">📅</span><span data-i18n="tile_cal"></span></button>
 <button class="tile" style="--c:linear-gradient(145deg,#f472b6,#db2777)" onclick="openSub('housing')"><span class="ic">🏠</span><span data-i18n="tile_house"></span></button>
 <button class="tile" style="--c:linear-gradient(145deg,#2dd4bf,#0d9488)" onclick="openSub('recurring')"><span class="ic">🔁</span><span data-i18n="tile_rec"></span></button>
-<button class="tile" style="--c:linear-gradient(145deg,#4ade80,#16a34a)" onclick="showPage(3)"><span class="ic">💬</span><span data-i18n="tile_share"></span></button>
 <button class="tile" style="--c:linear-gradient(145deg,#fb923c,#ea580c)" onclick="openSettings('notif')"><span class="ic">🔔</span><span data-i18n="tile_notif"></span></button>
 <button class="tile" style="--c:linear-gradient(145deg,#38bdf8,#0284c7)" onclick="openSub('cats')"><span class="ic">📊</span><span data-i18n="tile_cats"></span></button>
 <button class="tile" style="--c:linear-gradient(145deg,#94a3b8,#475569)" onclick="openSub('all')"><span class="ic">📋</span><span data-i18n="tile_all"></span></button>
-<button class="tile" style="--c:linear-gradient(145deg,#c084fc,#9333ea)" onclick="openSettings('backup')"><span class="ic">💾</span><span data-i18n="tile_backup"></span></button>
 </div>
 <div id="pendBox"></div>
 </div>
@@ -168,7 +166,7 @@ button:disabled{opacity:.35}
 </div>
 
 <div class="card" data-sec="form">
-  <div class="tabs">
+  <div class="tabs" id="formTabs">
     <button id="tabExpense" class="active" onclick="switchTab('expense')" data-i18n="tab_expense"></button>
     <button id="tabIncome" class="inc" onclick="switchTab('income')" data-i18n="tab_income"></button>
   </div>
@@ -185,6 +183,15 @@ button:disabled{opacity:.35}
 <div class="card" data-sec="cats">
   <h3 id="catTitle"></h3>
   <div id="categorySummary"></div>
+</div>
+
+<div class="card" data-sec="share">
+  <h3 data-i18n="share_title"></h3>
+  <div class="muted" style="font-size:14px;margin-bottom:6px" data-i18n="share_desc"></div>
+  <div class="muted" style="font-size:14px" data-i18n="share_months_lbl"></div>
+  <select id="shareMonths" onchange="saveShareMonths();renderSharePreview()"></select>
+  <pre id="sharePreview" style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;background:#dcf8c6;color:#1f2937;border-radius:12px;padding:12px;margin:8px 0"></pre>
+  <button onclick="shareWhatsApp()" style="background:#16a34a" data-i18n="share_btn"></button>
 </div>
 
 <div class="card" data-sec="list">
@@ -260,17 +267,6 @@ button:disabled{opacity:.35}
   <div class="sum"><span class="muted" data-i18n="cal_total"></span><b class="neg" id="calMonthTotal"></b></div>
 </div>
 <div class="card" id="calDetail"></div>
-</div>
-
-<div id="pageShare" style="display:none">
-<div class="card">
-  <h3 data-i18n="share_title"></h3>
-  <div class="muted" style="font-size:14px;margin-bottom:6px" data-i18n="share_desc"></div>
-  <div class="muted" style="font-size:14px" data-i18n="share_months_lbl"></div>
-  <select id="shareMonths" onchange="saveShareMonths();renderSharePreview()"></select>
-  <pre id="sharePreview" style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;background:#dcf8c6;color:#1f2937;border-radius:12px;padding:12px;margin:8px 0"></pre>
-  <button onclick="shareWhatsApp()" style="background:#16a34a" data-i18n="share_btn"></button>
-</div>
 </div>
 
 <div id="pageSettings" style="display:none">
@@ -447,7 +443,6 @@ button:disabled{opacity:.35}
   <button id="pgPay" onclick="showPage(0)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i18n="pg_pay"></span></button>
   <button id="pgMain" class="active" onclick="showPage(1)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span data-i18n="pg_main"></span></button>
   <button id="pgCal" onclick="showPage(2)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i18n="pg_cal"></span></button>
-  <button id="pgShare" onclick="showPage(3)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-i18n="share_title"></span></button>
 </nav>
 
 <div id="teach" style="display:none;position:fixed;inset:0;background:#111827;z-index:70;flex-direction:column">
@@ -2112,7 +2107,7 @@ function renderHousing() {
 
 // ---- pages (swipe) ----
 var pageIdx = 1, pageScroll = [0, 0, 0, 0];
-var PAGES = ['pagePay', 'pageHome', 'pageCal', 'pageShare'], PTABS = ['pgPay', 'pgMain', 'pgCal', 'pgShare'];
+var PAGES = ['pagePay', 'pageHome', 'pageCal'], PTABS = ['pgPay', 'pgMain', 'pgCal'];
 var setView = '';
 function openSettings(view) {
   if (!setView) {
@@ -2148,7 +2143,7 @@ function closeSettings() {
   document.getElementById('gearBtn').style.background = '';
   window.scrollTo(0, pageScroll[pageIdx] || 0);
 }
-var SUBS = { addchoose: ['addchoose'], scan: ['scan', 'form'], manual: ['form'], income: ['form'], cats: ['month', 'cats'], all: ['month', 'list'], housing: ['housing'], recurring: ['rec'] };
+var SUBS = { addchoose: ['addchoose'], scan: ['scan', 'form'], manual: ['form'], income: ['form'], cats: ['month', 'cats', 'share'], all: ['month', 'list'], housing: ['housing'], recurring: ['rec'] };
 var SUBT = { addchoose: 'tile_add', scan: 'add_scan', manual: 'add_manual', income: 'tile_inc', cats: 'tile_cats', all: 'tile_all', housing: 'tile_house', recurring: 'tile_rec' };
 function openSub(name) {
   if (!setView) {
@@ -2164,6 +2159,8 @@ function openSub(name) {
   document.getElementById('pageMain').style.display = 'block';
   document.getElementById('subTitle').innerText = t(SUBT[name] || 'tile_all');
   if (name === 'income') switchTab('income');
+  document.getElementById('formTabs').style.display = name === 'income' ? 'none' : '';
+  if (name === 'cats') renderSharePreview();
   if (name === 'manual' || name === 'scan') switchTab('expense');
   PTABS.forEach(function (id) { document.getElementById(id).classList.remove('active'); });
   document.getElementById('gearBtn').style.background = '';
