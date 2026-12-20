@@ -181,8 +181,10 @@ button:disabled{opacity:.35}
 </div>
 
 <div class="card" data-sec="cats">
-  <h3 id="catTitle"></h3>
+  <h3 data-i18n="cat_title_exp"></h3>
   <div id="categorySummary"></div>
+  <h3 data-i18n="cat_title_inc" style="margin-top:18px"></h3>
+  <div id="categorySummaryInc"></div>
 </div>
 
 <div class="card" data-sec="share">
@@ -195,6 +197,7 @@ button:disabled{opacity:.35}
 </div>
 
 <div class="card" data-sec="list">
+  <button onclick="shareListWhatsApp()" style="background:#16a34a;margin-top:0" data-i18n="list_share_btn"></button>
   <h3 data-i18n="month_entries"></h3>
   <div id="expenseList"></div>
 </div>
@@ -500,6 +503,15 @@ var lang = 'he';
     saved = I18N[nav] ? nav : 'en';
   }
   lang = saved;
+})();
+(function () {
+  var add = {
+    he: { list_share_btn: '📤 שליחת התנועות בוואטסאפ', msg_list_title: '📋 תנועות {month}', tile_cats: 'הוצאות והכנסות לפי קטגוריה' },
+    en: { list_share_btn: '📤 Send transactions on WhatsApp', msg_list_title: '📋 Transactions, {month}', tile_cats: 'Expenses and income by category' },
+    ru: { list_share_btn: '📤 Отправить операции в WhatsApp', msg_list_title: '📋 Операции, {month}', tile_cats: 'Расходы и доходы по категориям' },
+    ar: { list_share_btn: '📤 إرسال الحركات عبر واتساب', msg_list_title: '📋 الحركات، {month}', tile_cats: 'المصروفات والدخل حسب الفئة' }
+  };
+  Object.keys(add).forEach(function (l) { if (I18N[l]) Object.keys(add[l]).forEach(function (k) { I18N[l][k] = add[l][k]; }); });
 })();
 function t(key, vars) {
   var str = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
@@ -1049,6 +1061,30 @@ window.androidGo = function (where) {
   else { if (setView) closeSettings(); if (pageIdx !== 1) showPage(1); }
 };
 var openCat = null;
+function catSummaryHtml(ms, type) {
+  var byCat = {};
+  ms.filter(function (e) { return e.type === type; }).forEach(function (e) {
+    byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+  });
+  var pairs = Object.keys(byCat).map(function (k) { return [k, byCat[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  var catEntries = ms.filter(function (e) { return e.type === type; }).sort(function (a, b) { return b.id - a.id; });
+  return pairs.length
+    ? pairs.map(function (q) {
+        var key = type + '|' + q[0], i = window.catKeys.push(key) - 1;
+        var open = openCat === key;
+        var h = '<div class="row" style="cursor:pointer" onclick="toggleCat(' + i + ')"><span>' + (open ? '▾ ' : '◂ ') + esc(catLabel(q[0])) + '</span><b class="' + (type === 'income' ? 'pos' : 'neg') + '">' + fmt(q[1]) + '</b></div>';
+        if (open) {
+          h += '<div style="background:var(--bg);border-radius:12px;padding:4px 10px;margin:2px 0 8px">' + catEntries.filter(function (e) { return e.category === q[0]; }).map(function (e) {
+            return '<div class="row"><span style="min-width:0"><span class="muted" style="font-size:13px">' + esc(dateStr(e)) + '</span>' + (e.note ? '<br>' + esc(e.note) : '') + '</span>' +
+              '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b>' + fmt(e.amount) + '</b>' +
+              (e.src ? '<button class="del" style="margin:0" onclick="showSrc(' + e.id + ')">🔔 ' + esc(t('src_open')) + '</button>' : '') +
+              '<button class="del" style="margin:0" onclick="askRemove(' + e.id + ')">' + esc(t('delete_btn')) + '</button></span></div>';
+          }).join('') + '</div>';
+        }
+        return h;
+      }).join('')
+    : '<span class="muted">' + esc(t('no_entries_tab')) + '</span>';
+}
 function toggleCat(i) { var k = (window.catKeys || [])[i]; openCat = openCat === k ? null : k; render(); }
 function removeEntry(id) {
   var gone = entries.filter(function (e) { return e.id === id; })[0];
@@ -1144,29 +1180,10 @@ function render() {
   try { renderHomeBits(carry, inc, exp, bal); } catch (err) {}
   try { pushWidget(); } catch (err) {}
 
-  document.getElementById('catTitle').innerText = currentType === 'income' ? t('cat_title_inc') : t('cat_title_exp');
-  var byCat = {};
-  ms.filter(function (e) { return e.type === currentType; }).forEach(function (e) {
-    byCat[e.category] = (byCat[e.category] || 0) + e.amount;
-  });
-  var pairs = Object.keys(byCat).map(function (k) { return [k, byCat[k]]; });
-  window.catKeys = pairs.map(function (q) { return q[0]; });
-  var catEntries = ms.filter(function (e) { return e.type === currentType; }).sort(function (a, b) { return b.id - a.id; });
-  document.getElementById('categorySummary').innerHTML = pairs.length
-    ? pairs.map(function (q, i) {
-        var open = openCat === q[0];
-        var h = '<div class="row" style="cursor:pointer" onclick="toggleCat(' + i + ')"><span>' + (open ? '▾ ' : '◂ ') + esc(catLabel(q[0])) + '</span><b>' + fmt(q[1]) + '</b></div>';
-        if (open) {
-          h += '<div style="background:var(--bg);border-radius:12px;padding:4px 10px;margin:2px 0 8px">' + catEntries.filter(function (e) { return e.category === q[0]; }).map(function (e) {
-            return '<div class="row"><span style="min-width:0"><span class="muted" style="font-size:13px">' + esc(dateStr(e)) + '</span>' + (e.note ? '<br>' + esc(e.note) : '') + '</span>' +
-              '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b>' + fmt(e.amount) + '</b>' +
-              (e.src ? '<button class="del" style="margin:0" onclick="showSrc(' + e.id + ')">🔔 ' + esc(t('src_open')) + '</button>' : '') +
-              '<button class="del" style="margin:0" onclick="askRemove(' + e.id + ')">' + esc(t('delete_btn')) + '</button></span></div>';
-          }).join('') + '</div>';
-        }
-        return h;
-      }).join('')
-    : '<span class="muted">' + esc(t('no_entries_tab')) + '</span>';
+  window.lastMs = ms; window.lastCarry = carry;
+  window.catKeys = [];
+  document.getElementById('categorySummary').innerHTML = catSummaryHtml(ms, 'expense');
+  document.getElementById('categorySummaryInc').innerHTML = catSummaryHtml(ms, 'income');
 }
 
 var pendingImg = null;
@@ -2161,7 +2178,7 @@ function openSub(name) {
   if (name === 'income') switchTab('income');
   document.getElementById('formTabs').style.display = name === 'income' ? 'none' : '';
   if (name === 'cats') renderSharePreview();
-  if (name === 'manual' || name === 'scan' || name === 'cats') switchTab('expense');
+  if (name === 'manual' || name === 'scan') switchTab('expense');
   PTABS.forEach(function (id) { document.getElementById(id).classList.remove('active'); });
   document.getElementById('gearBtn').style.background = '';
   window.scrollTo(0, 0);
@@ -2254,6 +2271,24 @@ function buildShareText(n) {
     parts.push(lines.join('\n'));
   }
   return parts.length ? parts.join('\n\n').concat('\n\n' + t('msg_foot')) : '';
+}
+function buildListText() {
+  var ms = window.lastMs || [], inc = 0, exp = 0, adj = 0;
+  if (!ms.length) return '';
+  var lines = [t('msg_list_title', { month: monthName(viewMonth) }), ''];
+  ms.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (e) {
+    if (e.type === 'adj') { adj += e.amount; lines.push(dateStr(e) + ' · ' + t('adj_lbl') + ' · ' + (e.amount >= 0 ? '+' : '−') + fmt(Math.abs(e.amount))); return; }
+    var isInc = e.type === 'income';
+    if (isInc) inc += e.amount; else exp += e.amount;
+    lines.push(dateStr(e) + ' · ' + catLabel(e.category) + (e.note ? ' · ' + e.note : '') + ' · ' + (isInc ? '+' : '−') + fmt(e.amount));
+  });
+  lines.push('', t('msg_inc', { amt: fmt(inc) }), t('msg_exp', { amt: fmt(exp) }), t('msg_bal', { amt: fmt((window.lastCarry || 0) + inc - exp + adj) }), '', t('msg_foot'));
+  return lines.join('\n');
+}
+function shareListWhatsApp() {
+  var text = buildListText();
+  if (!text) { alert(t('share_empty')); return; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 }
 function shareWhatsApp() {
   var text = buildShareText(parseInt(val('shareMonths'), 10) || 1);
