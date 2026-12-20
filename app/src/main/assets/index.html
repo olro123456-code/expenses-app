@@ -2161,7 +2161,7 @@ function openSub(name) {
   if (name === 'income') switchTab('income');
   document.getElementById('formTabs').style.display = name === 'income' ? 'none' : '';
   if (name === 'cats') renderSharePreview();
-  if (name === 'manual' || name === 'scan') switchTab('expense');
+  if (name === 'manual' || name === 'scan' || name === 'cats') switchTab('expense');
   PTABS.forEach(function (id) { document.getElementById(id).classList.remove('active'); });
   document.getElementById('gearBtn').style.background = '';
   window.scrollTo(0, 0);
