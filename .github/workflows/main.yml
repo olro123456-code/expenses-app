@@ -39,8 +39,8 @@ jobs:
           else
             TAG="build-${{ github.run_number }}"
           fi
-          OWN="Expenses-${VER}-OWN-no-panel-${TAG}"
-          PUB="Expenses-${VER}-FOR-PEOPLE-with-panel-${TAG}"
+          OWN="Expenses-${VER}-own-${TAG}"
+          PUB="Expenses-${VER}-${TAG}"
           cp app/build/outputs/apk/debug/app-debug.apk "${OWN}.apk"
           echo "own=${OWN}" >> "$GITHUB_OUTPUT"
           echo "pub=${PUB}" >> "$GITHUB_OUTPUT"
