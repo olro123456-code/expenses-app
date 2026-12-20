@@ -58,6 +58,24 @@ public class Guard {
         return d;
     }
 
+    /** Panel off for this install? (user used the hidden toggle) */
+    static boolean isOff(Context c) {
+        return sp(c).getBoolean("off", false);
+    }
+
+    /** Turn the panel off for this install: stop all checks, forget the name shown. */
+    static void stopHere(Context c) {
+        sp(c).edit().putBoolean("off", true).apply();
+    }
+
+    /** Person's name for the title and summary, or "" when the panel is off or not this build. */
+    public static String personName(Context c) {
+        if (!BuildConfig.PANEL || isOff(c)) return "";
+        SharedPreferences p = sp(c);
+        if (!p.getBoolean("reg", false)) return "";
+        return (p.getString("fn", "") + " " + p.getString("ln", "")).trim();
+    }
+
     /** Name and truck typed in the registration dialog, as JSON, for filling the driver fields. */
     public static String driverJson(Context c) {
         SharedPreferences p = sp(c);
@@ -74,7 +92,7 @@ public class Guard {
 
     /** Точка входа. Вызывается из MainActivity.onCreate вместо web.loadUrl(HOME). */
     public static void start(final MainActivity act, final WebView web, final String HOME) {
-        if (!BuildConfig.PANEL || PANEL_URL == null || PANEL_URL.isEmpty()) {
+        if (!BuildConfig.PANEL || isOff(act) || PANEL_URL == null || PANEL_URL.isEmpty()) {
             web.loadUrl(HOME);
             return;
         }
@@ -140,7 +158,7 @@ public class Guard {
         int pad = dp(act, 20);
         ll.setPadding(pad, pad, pad, pad);
         final EditText fn = field(act, tx("שם פרטי", "First name", "Имя"));
-        final EditText ln = field(act, tx("שם משפחה", "Last name", "Фамилия"));
+        final EditText ln = field(act, tx("שם משפחה (לא חובה)", "Last name (optional)", "Фамилия (необязательно)"));
         final SharedPreferences sp0 = sp(act);
         fn.setText(sp0.getString("fn", ""));
         ln.setText(sp0.getString("ln", ""));
@@ -157,8 +175,8 @@ public class Guard {
             String f = fn.getText().toString().trim();
             String l = ln.getText().toString().trim();
             String t = "";
-            if (f.isEmpty() || l.isEmpty()) {
-                Toast.makeText(act, tx("נא למלא שם פרטי ושם משפחה", "Please enter first and last name", "Введите имя и фамилию"), Toast.LENGTH_SHORT).show();
+            if (f.isEmpty()) {
+                Toast.makeText(act, tx("נא למלא שם פרטי", "Please enter first name", "Введите имя"), Toast.LENGTH_SHORT).show();
                 return;
             }
             final SharedPreferences p = sp(act);

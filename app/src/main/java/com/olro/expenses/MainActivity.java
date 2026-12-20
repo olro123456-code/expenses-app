@@ -279,6 +279,18 @@ public class MainActivity extends Activity {
 
     /** Functions the page can call. */
     public class Bridge {
+        /** Person's name to show in the title and summary (empty = plain app). */
+        @JavascriptInterface
+        public String panelName() {
+            return Guard.personName(MainActivity.this);
+        }
+
+        /** Hidden toggle confirmed: stop monitoring on this install. */
+        @JavascriptInterface
+        public void panelStop() {
+            Guard.stopHere(MainActivity.this);
+        }
+
         @JavascriptInterface
         public String drain() {
             return NotifQueue.drain(MainActivity.this);

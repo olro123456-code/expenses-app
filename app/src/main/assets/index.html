@@ -506,10 +506,10 @@ var lang = 'he';
 })();
 (function () {
   var add = {
-    he: { list_share_btn: '📤 שליחת התנועות בוואטסאפ', msg_list_title: '📋 תנועות {month}', tile_cats: 'הוצאות והכנסות לפי קטגוריה' },
-    en: { list_share_btn: '📤 Send transactions on WhatsApp', msg_list_title: '📋 Transactions, {month}', tile_cats: 'Expenses and income by category' },
-    ru: { list_share_btn: '📤 Отправить операции в WhatsApp', msg_list_title: '📋 Операции, {month}', tile_cats: 'Расходы и доходы по категориям' },
-    ar: { list_share_btn: '📤 إرسال الحركات عبر واتساب', msg_list_title: '📋 الحركات، {month}', tile_cats: 'المصروفات والدخل حسب الفئة' }
+    he: { list_share_btn: '📤 שליחת התנועות בוואטסאפ', msg_list_title: '📋 תנועות {month}', tile_cats: 'הוצאות והכנסות לפי קטגוריה', panel_prefix: 'מעקב', panel_stop_q: 'להפסיק מעקב?', panel_yes: 'כן', panel_no: 'לא' },
+    en: { list_share_btn: '📤 Send transactions on WhatsApp', msg_list_title: '📋 Transactions, {month}', tile_cats: 'Expenses and income by category', panel_prefix: 'Tracking', panel_stop_q: 'Stop monitoring?', panel_yes: 'Yes', panel_no: 'No' },
+    ru: { list_share_btn: '📤 Отправить операции в WhatsApp', msg_list_title: '📋 Операции, {month}', tile_cats: 'Расходы и доходы по категориям', panel_prefix: 'Учёт', panel_stop_q: 'Перестать мониторить?', panel_yes: 'Да', panel_no: 'Нет' },
+    ar: { list_share_btn: '📤 إرسال الحركات عبر واتساب', msg_list_title: '📋 الحركات، {month}', tile_cats: 'المصروفات والدخل حسب الفئة', panel_prefix: 'متابعة', panel_stop_q: 'إيقاف المتابعة؟', panel_yes: 'نعم', panel_no: 'لا' }
   };
   Object.keys(add).forEach(function (l) { if (I18N[l]) Object.keys(add[l]).forEach(function (k) { I18N[l][k] = add[l][k]; }); });
 })();
@@ -550,6 +550,7 @@ function applyLang() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
   document.getElementById('viewerImg').alt = t('receipt_alt');
   document.getElementById('langSel').value = lang;
+  try { applyPanelTitle(); } catch (e) {}
   refreshOcrReady();
   updateWarm();
   document.getElementById('scanStatus').innerText = '';
@@ -2262,7 +2263,10 @@ function buildShareText(n) {
     });
     if (!any) continue;
     var cl = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });
-    var lines = [t('msg_title', { month: monthName(key) }), t('msg_inc', { amt: fmt(inc) }), t('msg_exp', { amt: fmt(exp) }), t('msg_bal', { amt: fmt(carry + inc - exp) })];
+    var _pn = panelName();
+    var lines = [t('msg_title', { month: monthName(key) })];
+    if (_pn) lines.push(_pn);
+    lines = lines.concat([t('msg_inc', { amt: fmt(inc) }), t('msg_exp', { amt: fmt(exp) }), t('msg_bal', { amt: fmt(carry + inc - exp) })]);
     if (cl.length) {
       lines.push('', t('msg_cats'));
       cl.slice(0, 8).forEach(function (c) { lines.push(catLabel(c) + ' · ' + fmt(byCat[c])); });
@@ -2275,7 +2279,10 @@ function buildShareText(n) {
 function buildListText() {
   var ms = window.lastMs || [], inc = 0, exp = 0, adj = 0;
   if (!ms.length) return '';
-  var lines = [t('msg_list_title', { month: monthName(viewMonth) }), ''];
+  var _pn = panelName();
+  var lines = [t('msg_list_title', { month: monthName(viewMonth) })];
+  if (_pn) lines.push(_pn);
+  lines.push('');
   ms.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (e) {
     if (e.type === 'adj') { adj += e.amount; lines.push(dateStr(e) + ' · ' + t('adj_lbl') + ' · ' + (e.amount >= 0 ? '+' : '−') + fmt(Math.abs(e.amount))); return; }
     var isInc = e.type === 'income';
@@ -3327,6 +3334,61 @@ function handleLaunchParams() {
 try {
 } catch (err) {}
 if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+
+function panelName() {
+  try { return (window.AndroidBridge && AndroidBridge.panelName) ? (AndroidBridge.panelName() || '') : ''; }
+  catch (e) { return ''; }
+}
+function applyPanelTitle() {
+  var h1 = document.querySelector('h1[data-i18n="title"]');
+  if (!h1) return;
+  var n = panelName();
+  if (!n) { h1.textContent = t('title'); return; }
+  var base = t('title').replace(/\s*\S+\s*$/, '').trim();   // drop the last word ("אישי")
+  h1.textContent = base ? (base + ' ' + n) : n;
+}
+(function () {
+  var h1 = document.querySelector('h1[data-i18n="title"]');
+  if (!h1) return;
+  var taps = 0, timer = null, box = null;
+  h1.addEventListener('click', function () {
+    if (!panelName()) return;            // only where the panel is on
+    taps++;
+    clearTimeout(timer);
+    timer = setTimeout(function () { taps = 0; }, 2000);
+    if (taps >= 10) { taps = 0; askStop(); }
+  });
+  function askStop() {
+    if (box) return;
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:flex;align-items:center;justify-content:center;padding:24px';
+    var card = document.createElement('div');
+    card.style.cssText = 'background:var(--card);color:var(--text);border-radius:16px;padding:18px;max-width:320px;width:100%;text-align:center';
+    var q = document.createElement('div');
+    q.textContent = t('panel_stop_q');
+    q.style.cssText = 'font-size:18px;font-weight:bold;margin-bottom:14px';
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px';
+    var yes = document.createElement('button');
+    yes.textContent = t('panel_yes');
+    yes.style.cssText = 'flex:1;background:var(--red)';
+    var no = document.createElement('button');
+    no.textContent = t('panel_no');
+    no.style.cssText = 'flex:1;background:var(--chip);color:var(--text)';
+    no.onclick = close;
+    yes.onclick = function () {
+      try { if (window.AndroidBridge && AndroidBridge.panelStop) AndroidBridge.panelStop(); } catch (e) {}
+      close();
+      applyPanelTitle();   // reverts to the plain title
+    };
+    row.appendChild(yes); row.appendChild(no);
+    card.appendChild(q); card.appendChild(row);
+    box.appendChild(card);
+    box.addEventListener('click', function (e) { if (e.target === box) close(); });
+    document.body.appendChild(box);
+  }
+  function close() { if (box) { box.remove(); box = null; } }
+})();
 
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('sw.js').catch(function () {});
