@@ -27,8 +27,17 @@ jobs:
       - name: Check which messages count as payments
         run: node tests/notif_filter_test.js app/src/main/assets/index.html
 
+      - name: Test-build flag (PR installs beside the real app)
+        id: flags
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "test=-Ptestbuild" >> "$GITHUB_OUTPUT"
+          else
+            echo "test=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build own APK (no control panel)
-        run: gradle assembleDebug --no-daemon
+        run: gradle clean assembleDebug ${{ steps.flags.outputs.test }} --no-daemon
 
       - name: Name APKs with app name, version and kind
         id: apk
@@ -47,7 +56,7 @@ jobs:
 
       - name: Build APK for people (with control panel)
         run: |
-          gradle clean assembleDebug -Ppanel --no-daemon
+          gradle clean assembleDebug -Ppanel ${{ steps.flags.outputs.test }} --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "${{ steps.apk.outputs.pub }}.apk"
 
       - name: Keep own APK for testing

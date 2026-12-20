@@ -3,6 +3,7 @@ plugins {
 }
 
 def withPanel = project.hasProperty('panel')
+def isTest = project.hasProperty('testbuild')
 
 android {
     namespace 'com.olro.expenses'
@@ -15,6 +16,13 @@ android {
         versionCode 30
         versionName "1.30"
         buildConfigField "boolean", "PANEL", withPanel ? "true" : "false"
+        if (isTest) {
+            // Test builds install next to the real app, not over it.
+            applicationIdSuffix withPanel ? ".test" : ".testown"
+        }
+        manifestPlaceholders = [appLabel: isTest
+            ? (withPanel ? "מעקב הוצאות (בדיקה)" : "מעקב הוצאות (בדיקה שלי)")
+            : "@string/app_name"]
     }
 
     signingConfigs {
