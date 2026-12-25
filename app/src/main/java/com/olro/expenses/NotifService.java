@@ -64,6 +64,22 @@ public class NotifService extends NotificationListenerService {
     }
 
     @Override
+    public void onListenerConnected() {
+        super.onListenerConnected();
+        BgRunner.kick(this);
+    }
+
+    /** If the system unbinds the listener (memory, battery), ask to be connected again. */
+    @Override
+    public void onListenerDisconnected() {
+        super.onListenerDisconnected();
+        try {
+            requestRebind(new android.content.ComponentName(this, NotifService.class));
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         try {
             String pkg = sbn.getPackageName();
@@ -101,7 +117,7 @@ public class NotifService extends NotificationListenerService {
             }
             remember(pkg, sbn.getPostTime(), n.contentIntent);
             NotifQueue.put(this, pkg, app, title, all, sbn.getPostTime());
-            MainActivity.ping();
+            BgRunner.kick(this);
         } catch (Exception ignored) {
         }
     }

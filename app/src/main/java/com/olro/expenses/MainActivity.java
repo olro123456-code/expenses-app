@@ -49,6 +49,10 @@ public class MainActivity extends Activity {
     private boolean pageLoaded;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
+    static boolean isAlive() {
+        return current != null;
+    }
+
     /** Called by the notification service when something new arrived. */
     public static void ping() {
         final MainActivity a = current;
@@ -65,6 +69,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         current = this;
+        BgRunner.stop();
+        askNotifyOnce();
         pendingGo = getIntent() != null ? getIntent().getStringExtra("go") : null;
 
         loader = new WebViewAssetLoader.Builder()
@@ -83,12 +89,7 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
 
-        ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) {
-                return loader.shouldInterceptRequest(r.getUrl());
-            }
-        });
+        BgRunner.setupServiceWorker(this);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -179,7 +180,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.loadUrl(HOME);
+        Guard.start(this, web, HOME);
     }
 
     @Override
@@ -248,6 +249,25 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Android 13+: the short "recorded" notification needs this permission. Asked once. */
+    private void askNotifyOnce() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 33) return;
+            if (Notifier.allowed(this)) return;
+            android.content.SharedPreferences sp = getSharedPreferences("perm", MODE_PRIVATE);
+            if (sp.getBoolean("askedNotify", false)) return;
+            sp.edit().putBoolean("askedNotify", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (web != null) web.evaluateJavascript("window.androidStatus&&androidStatus()", null);
+    }
+
     private void toast(final String m) {
         runOnUiThread(new Runnable() {
             @Override
@@ -259,6 +279,18 @@ public class MainActivity extends Activity {
 
     /** Functions the page can call. */
     public class Bridge {
+        /** Person's name to show in the title and summary (empty = plain app). */
+        @JavascriptInterface
+        public String panelName() {
+            return Guard.personName(MainActivity.this);
+        }
+
+        /** Hidden toggle confirmed: stop monitoring on this install. */
+        @JavascriptInterface
+        public void panelStop() {
+            Guard.stopHere(MainActivity.this);
+        }
+
         @JavascriptInterface
         public String drain() {
             return NotifQueue.drain(MainActivity.this);
@@ -352,6 +384,59 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean isBg() {
+            return false;
+        }
+
+        @JavascriptInterface
+        public void notifyAdded(String text) {
+            Notifier.added(MainActivity.this, text);
+        }
+
+        @JavascriptInterface
+        public boolean canNotify() {
+            return Notifier.allowed(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openNotifySettings() {
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED
+                        && shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
+                    runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11));
+                    return;
+                }
+                Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                startActivity(i);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public boolean isBatteryFree() {
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Shows Android's own yes/no question for this app; falls back to the battery list. */
+        @JavascriptInterface
+        public void requestBatteryFree() {
+            try {
+                Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                i.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+            } catch (Exception e) {
+                openBatterySettings();
+            }
+        }
+
+        @JavascriptInterface
         public void openBatterySettings() {
             try {
                 startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
@@ -421,10 +506,8 @@ public class MainActivity extends Activity {
                 if (os == null) return false;
                 os.write(text.getBytes(StandardCharsets.UTF_8));
                 os.close();
-                toast("הגיבוי נשמר בתיקיית ההורדות: " + name);
                 return true;
             } catch (Exception e) {
-                toast("שמירת הגיבוי נכשלה");
                 return false;
             }
         }

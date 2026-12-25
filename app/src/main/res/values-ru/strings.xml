@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Учёт расходов</string>
+    <string name="widget_desc">Баланс счёта</string>
+    <string name="widget_expense_desc">Кнопка добавления расхода</string>
+    <string name="widget_income_desc">Кнопка добавления дохода</string>
+</resources>

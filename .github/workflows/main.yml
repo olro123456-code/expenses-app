@@ -24,23 +24,61 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Check which messages count as payments
+        run: node tests/notif_filter_test.js app/src/main/assets/index.html
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk expenses.apk
+      - name: Test-build flag (PR installs beside the real app)
+        id: flags
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "test=-Ptestbuild" >> "$GITHUB_OUTPUT"
+          else
+            echo "test=" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Keep APK for testing
+      - name: Build own APK (no control panel)
+        run: gradle clean assembleDebug ${{ steps.flags.outputs.test }} --no-daemon
+
+      - name: Name APKs with app name, version and kind
+        id: apk
+        run: |
+          VER=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            TAG="test-${{ github.run_number }}"
+          else
+            TAG="build-${{ github.run_number }}"
+          fi
+          OWN="Expenses-${VER}-own-${TAG}"
+          PUB="Expenses-${VER}-${TAG}"
+          cp app/build/outputs/apk/debug/app-debug.apk "${OWN}.apk"
+          echo "own=${OWN}" >> "$GITHUB_OUTPUT"
+          echo "pub=${PUB}" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK for people (with control panel)
+        run: |
+          gradle clean assembleDebug -Ppanel ${{ steps.flags.outputs.test }} --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "${{ steps.apk.outputs.pub }}.apk"
+
+      - name: Keep own APK for testing
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: expenses-apk
-          path: expenses.apk
+          name: ${{ steps.apk.outputs.own }}
+          path: ${{ steps.apk.outputs.own }}.apk
 
-      - name: Publish APK
+      - name: Keep APK for people for testing
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.pub }}
+          path: ${{ steps.apk.outputs.pub }}.apk
+
+      - name: Publish APKs
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: APK build ${{ github.run_number }}
-          files: expenses.apk
+          name: Expenses ${{ github.run_number }}
+          files: |
+            ${{ steps.apk.outputs.own }}.apk
+            ${{ steps.apk.outputs.pub }}.apk
