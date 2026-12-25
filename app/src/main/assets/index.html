@@ -2316,6 +2316,8 @@ var UNSUB_RE = /להסרה|להסרת|להפסקת (?:קבלת )?(?:הודעות
 // links and price offers ("20 ₪ בלבד", "רכישה באתר", "tickets from") without a charge confirmation are ads
 var AD_RE = /https?:\/\/|www\.|tinyurl|bit\.ly|בלבד|החל מ-?\s*\d|לרכישה|רכישה באתר|לרכוש|כרטיסים|הזמינו|הירשמו|להרשמה|\bonly\b|from just|\bjust\b|buy now|order now|tickets|только|всего за|билет|купите|закажите/i;
 var WALLET_PKG = /^(com\.google\.android\.apps\.walletnfcrel|com\.google\.android\.apps\.nbu\.paisa\.user|com\.samsung\.android\.spay|com\.samsung\.android\.samsungpay)/;
+// notifications from the Claude app are chat, never a payment (also ones queued by older versions)
+function isClaudeApp(pkg, app) { return /^com\.anthropic\./.test(pkg || '') || /^\s*claude\s*$/i.test(app || ''); }
 function isWolt(text, pkg) { return /wolt|וולט|וואלט/i.test(String(text || '')) || /^com\.wolt\./.test(pkg || ''); }
 function looksLikePayment(text, pkg) {
   var tx = cleanMsg(text);
@@ -2388,7 +2390,7 @@ function androidProcess() {
   try { arr = JSON.parse(AndroidBridge.drain() || '[]'); } catch (e) { arr = []; }
   if (!arr.length) return;
   arr.forEach(function (it) {
-    if (!it) return;
+    if (!it || isClaudeApp(it.p, it.a)) return;
     noteApp(it);
     var why = blockedReason(it);
     var listed = srcMatches(it);

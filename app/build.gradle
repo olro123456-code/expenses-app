@@ -13,8 +13,8 @@ android {
         applicationId 'com.olro.expenses'
         minSdk 29
         targetSdk 34
-        versionCode 30
-        versionName "1.30"
+        versionCode 31
+        versionName "1.31"
         buildConfigField "boolean", "PANEL", withPanel ? "true" : "false"
         if (isTest) {
             // Test builds install next to the real app, not over it.

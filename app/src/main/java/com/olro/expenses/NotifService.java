@@ -27,6 +27,7 @@ public class NotifService extends NotificationListenerService {
 
     private static boolean blocked(String pkg) {
         return pkg.equals("android")
+                || pkg.startsWith("com.anthropic")
                 || pkg.startsWith("com.android.systemui")
                 || pkg.startsWith("com.whatsapp")
                 || pkg.startsWith("org.telegram")
@@ -115,6 +116,8 @@ public class NotifService extends NotificationListenerService {
                 }
             } catch (Exception ignored2) {
             }
+            // Claude's own chat app talks about money but never charges anything
+            if (app.trim().equalsIgnoreCase("Claude")) return;
             remember(pkg, sbn.getPostTime(), n.contentIntent);
             NotifQueue.put(this, pkg, app, title, all, sbn.getPostTime());
             BgRunner.kick(this);

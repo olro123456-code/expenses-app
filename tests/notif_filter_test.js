@@ -4,7 +4,7 @@ const s=fs.readFileSync(process.argv[2] || 'app/src/main/assets/index.html','utf
 function seg(a,b){const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0)throw a;return s.slice(i,j);}
 const code=seg('// ---- which notifications are payments ----','var notifSources = [], notifLog')+
  seg('// ---- reading a payment notification ----','function quickAdd(');
-eval(code+';globalThis.L=looksLikePayment;globalThis.P=parseNotification;globalThis.S=sourceMessageOk;');
+eval(code+';globalThis.L=looksLikePayment;globalThis.P=parseNotification;globalThis.S=sourceMessageOk;globalThis.C=isClaudeApp;');
 const cases=[
  ['Max\nמקס: בוצעה עסקה בכרטיסך המסתיים ב-1234 בסך 85.90 ש"ח בוולט','com.google.android.apps.messaging',true],
  ['CAL\nאושרה עסקה ב-WOLT בסך 64.50 ₪ בכרטיס 5678','x',true],
@@ -33,5 +33,10 @@ let bad=0;
 for(const [t,p,exp] of cases){const r=L(t,p),q=P(t);const ok=r===exp;if(!ok)bad++;console.log((ok?'OK ':'XX ')+r+' | amt='+q.amount+' merch='+JSON.stringify(q.merchant)+' inc='+q.refund+' | '+t.replace(/\n/g,' / '));}
 console.log('source path:',S('Leumi\nזיכוי משכורת 12,345.67 ₪'),S('Max\nכרטיס 1234 בתאריך 12/05'),P('Max\nחיוב בכרטיס 1234 בתאריך 12/05 בסך 45').amount, P('הודעה 12.05.24 סכום לתשלום').amount);
 const AS=cases[15][0];console.log('ad via chosen source:',S(AS));if(S(AS))bad++;
+// a Claude chat message that mentions money is never recorded, a messenger is untouched
+const CL='Claude\nДа, нашёл твоё фото от 14 декабря. Там реклама AshdodMuni: «20 ₪ בלבד למפגש».';
+const cl=[[C('com.anthropic.claude','Claude'),true],[C('com.anthropic.claude',''),true],[C('x.y','Claude'),true],[C('com.whatsapp','WhatsApp'),false],[C('com.samsung.android.messaging','Messages'),false],[C('org.telegram.messenger','Telegram'),false]];
+cl.forEach(([r,e],i)=>{if(r!==e){bad++;console.log('XX claude case',i);}});
+console.log('claude cases ok:',cl.every(([r,e])=>r===e), '| text alone would pass:',L(CL,'com.anthropic.claude'));
 console.log('bad',bad);
 if (bad) process.exit(1);
